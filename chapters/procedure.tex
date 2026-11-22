@@ -12,12 +12,33 @@ The equipment is listed in Table~\ref{tab:equipment}.
     \toprule
     Component & Description & Type \\
     \midrule
-    Device      & description of the device & Manufacturer Type \\
-    Software    & purpose of the software   & Name Version \\
+    STM32 Nucleo Board      & micro-controller & Nucleo-F401RE \\
+    \SI{150}{\ohm} resistor    & control of resistor temperature   & LM35 \\
+    MOSFET & needed as amplifier & FDB8880 \\
+    Software & identification, controller design & MATLAB/Simulink R2026b \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\section{Method}\label{sec:method}
+\section{System identification}\label{sec:method}
 % Vorgehen, Modelle und Grundgleichungen. Zentrale Gleichungen mit Legende (M042),
 % nur referenzierte Gleichungen nummerieren (equation), sonst equation* (M040).
+The step response is recorded using the open-loop system provided by the lecturer, as shown in Figure~\ref{fig:open_loop_system}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{img/open_loop_system.png}
+  \caption[Open Loop system]{Open Loop system for recording the step response}
+  \label{fig:open_loop_system}
+\end{figure}
+
+To identify the gain $K_{\mathrm{meas}}$, which is needed to obtain the actual temperature from the analog output value, the sensitivity of the LM35 and the analog reference voltage of the STM32 Nucleo board need to be considered. The scale factor of the LM35 is specified in the datasheet as \SI{10}{\milli\volt\per\celsius}, while the analog reference voltage of the STM32 Nucleo board is \SI{3.3}{\volt}. Consequently, the gain $K_{\mathrm{meas}}$ is calculated as the ratio of the reference voltage to the sensor sensitivity, resulting in a value of \SI{330}{\celsius} ($\SI{3.3}{\volt} / \SI{10}{\milli\volt\per\celsius} = \SI{330}{\celsius}$).
+
+Now that $K_{\mathrm{meas}}$ is known, the step response is recorded at an operating point of $D = \SI{25}{\percent}$ with a step amplitude of $\Delta D = \SI{10}{\percent}$. The open-loop plant is identified as a $\mathrm{PT_1}$ (first-order lag) system. Its parameters — gain $K$ and time constant $\tau$ — are determined by a least-squares fit to the measured data using the MATLAB function \texttt{lsqcurvefit}. The resulting transfer function of the system is given in \ref{eq:plant_tf}:
+\begin{equation}
+  G(s) = \frac{0.54641}{111.66\cdot s + 1}
+  \label{eq:plant_tf}
+\end{equation}
+
+\section{Controller Design}
+
