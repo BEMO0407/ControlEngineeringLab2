@@ -13,7 +13,8 @@ The equipment is listed in Table~\ref{tab:equipment}.
     Component & Description & Type \\
     \midrule
     STM32 Nucleo Board      & micro-controller & Nucleo-F401RE \\
-    \SI{150}{\ohm} resistor    & control of resistor temperature   & LM35 \\
+    Heating resistor    & heat source                     & \SI{150}{\ohm} resistor \\
+    Temperature sensor  & measures resistor temperature   & LM35 \\
     MOSFET & needed as amplifier & FDB8880 \\
     Software & identification, controller design & MATLAB/Simulink R2026b \\
     \bottomrule
@@ -34,7 +35,7 @@ The step response is recorded using the open-loop system provided by the lecture
 
 To identify the gain $K_{\mathrm{meas}}$, which is needed to obtain the actual temperature from the analog output value, the sensitivity of the LM35 and the analog reference voltage of the STM32 Nucleo board need to be considered. The scale factor of the LM35 is specified in the datasheet as \SI{10}{\milli\volt\per\celsius}, while the analog reference voltage of the STM32 Nucleo board is \SI{3.3}{\volt}. Consequently, the gain $K_{\mathrm{meas}}$ is calculated as the ratio of the reference voltage to the sensor sensitivity, resulting in a value of \SI{330}{\celsius} ($\SI{3.3}{\volt} / \SI{10}{\milli\volt\per\celsius} = \SI{330}{\celsius}$).
 
-Now that $K_{\mathrm{meas}}$ is known, the step response is recorded at an operating point of $D = \SI{25}{\percent}$ with a step amplitude of $\Delta D = \SI{10}{\percent}$. The open-loop plant is identified as a $\mathrm{PT_1}$ (first-order lag) system. Its parameters — gain $K$ and time constant $\tau$ — are determined by a least-squares fit to the measured data using the MATLAB function \texttt{lsqcurvefit}. The resulting transfer function of the system is given in \ref{eq:plant_tf}:
+Now that $K_{\mathrm{meas}}$ is known, the step response is recorded at an operating point of $D = \SI{25}{\percent}$ with a step amplitude of $\Delta D = \SI{10}{\percent}$. The open-loop plant is identified as a $\mathrm{PT_1}$ (first-order lag) system. Its parameters — gain $K$ and time constant $\tau$ — are determined by a least-squares fit to the measured data using the MATLAB function \texttt{lsqcurvefit}. The resulting transfer function of the system is given in Equation \ref{eq:plant_tf}:
 \begin{equation}
   G(s) = \frac{0.54641}{111.66\cdot s + 1}
   \label{eq:plant_tf}
@@ -42,3 +43,33 @@ Now that $K_{\mathrm{meas}}$ is known, the step response is recorded at an opera
 
 \section{Controller Design}
 
+\subsection{Ziegler-Nichols Tuning}
+Based on the identified plant parameters ($K$, $\tau$, and $T_t$), a PI controller is first designed using the classical Ziegler-Nichols step-response tuning rules. Since the identified dead time $T_t$ can approach zero for a $\mathrm{PT_1}$ approximation, a lower bound of $T_{t,\mathrm{zn}} = \SI{0.2}{\second}$ is enforced whenever $T_t < \SI{0.05}{\second}$. The continuous-time controller gains are then calculated as:
+\begin{equation*}
+  K_{p,\mathrm{zn}} = 0.9 \frac{\tau}{K \cdot T_{t,\mathrm{zn}}}, \qquad
+  T_{n,\mathrm{zn}} = 3.33 \cdot T_{t,\mathrm{zn}}, \qquad
+  K_{i,\mathrm{zn}} = \frac{K_{p,\mathrm{zn}}}{T_{n,\mathrm{zn}}}
+\end{equation*}
+For digital implementation with a sampling time of $T_s = \SI{0.01}{\second}$, the integrator is discretized using backward Euler, yielding the discrete-time controller transfer function:
+\begin{equation*}
+  C_{\mathrm{zn}}(z) = K_{p,\mathrm{zn}} + K_{i,\mathrm{zn}} \frac{T_s z}{z - 1}
+\end{equation*}
+
+
+\subsection{Direct Discrete-Time Design}
+As an alternative, a PI controller is designed directly in the discrete-time domain via pole placement and pole-zero cancellation. First, the continuous-time $\mathrm{PT_1}$ plant $G_{p1}(s) = \frac{K}{\tau s + 1}$ is discretized with a sampling time of $T_s = \SI{0.01}{\second}$ using a zero-order hold (\texttt{zoh}):
+\begin{equation*}
+  G_d(z) = \frac{b_0}{z - a_1}
+\end{equation*}
+A desired closed-loop settling time of $t_{s,\mathrm{soll}} = \SI{20}{\second}$ is specified, corresponding to a continuous-time pole at $s_{\mathrm{pol}} = -4 / t_{s,\mathrm{soll}} = \SI{-0.2}{\per\second}$, which maps to the discrete-time pole $z_{\mathrm{pol}} = e^{s_{\mathrm{pol}} T_s}$.
+
+Writing the discrete-time PI controller in the form
+\begin{equation*}
+  C_{\mathrm{dd}}(z) = K_{p,\mathrm{dd}} + K_{i,\mathrm{dd}} \frac{T_s z}{z - 1}
+  = \frac{(K_{p,\mathrm{dd}} + K_{i,\mathrm{dd}} T_s) z - K_{p,\mathrm{dd}}}{z - 1},
+\end{equation*}
+its zero $z_0 = \frac{K_{p,\mathrm{dd}}}{K_{p,\mathrm{dd}} + K_{i,\mathrm{dd}} T_s}$ is chosen to cancel the plant pole ($z_0 = a_1$). Placing the remaining closed-loop pole at $z_{\mathrm{pol}}$ yields the controller gains:
+\begin{equation*}
+  K_{p,\mathrm{dd}} = \frac{a_1 (1 - z_{\mathrm{pol}})}{b_0}, \qquad
+  K_{i,\mathrm{dd}} = \frac{(1 - a_1)(1 - z_{\mathrm{pol}})}{b_0 T_s}
+\end{equation*}
