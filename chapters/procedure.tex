@@ -24,7 +24,7 @@ The equipment is listed in Table~\ref{tab:equipment}.
 \section{System identification}\label{sec:method}
 % Vorgehen, Modelle und Grundgleichungen. Zentrale Gleichungen mit Legende (M042),
 % nur referenzierte Gleichungen nummerieren (equation), sonst equation* (M040).
-The step response is recorded using the open-loop system provided by the lecturer, as shown in Figure~\ref{fig:open_loop_system}.
+The step response is recorded using the open-loop system provided by the lecturer~\cite{laboranleitung}, as shown in Figure~\ref{fig:open_loop_system}.
 
 \begin{figure}[H]
   \centering
@@ -33,9 +33,9 @@ The step response is recorded using the open-loop system provided by the lecture
   \label{fig:open_loop_system}
 \end{figure}
 
-To identify the gain $K_{\mathrm{meas}}$, which is needed to obtain the actual temperature from the analog output value, the sensitivity of the LM35 and the analog reference voltage of the STM32 Nucleo board need to be considered. The scale factor of the LM35 is specified in the datasheet as \SI{10}{\milli\volt\per\celsius}, while the analog reference voltage of the STM32 Nucleo board is \SI{3.3}{\volt}. Consequently, the gain $K_{\mathrm{meas}}$ is calculated as the ratio of the reference voltage to the sensor sensitivity, resulting in a value of \SI{330}{\celsius} ($\SI{3.3}{\volt} / \SI{10}{\milli\volt\per\celsius} = \SI{330}{\celsius}$).
+To identify the gain $K_{\mathrm{meas}}$, which is needed to obtain the actual temperature from the analog output value, the sensitivity of the LM35 and the analog reference voltage of the STM32 Nucleo board need to be considered. The scale factor of the LM35 is specified in the datasheet~\cite{lm35_datasheet} as \SI{10}{\milli\volt\per\celsius}, while the analog reference voltage of the STM32 Nucleo board is \SI{3.3}{\volt}. Consequently, the gain $K_{\mathrm{meas}}$ is calculated as the ratio of the reference voltage to the sensor sensitivity, resulting in a value of \SI{330}{\celsius} ($\SI{3.3}{\volt} / \SI{10}{\milli\volt\per\celsius} = \SI{330}{\celsius}$).
 
-Now that $K_{\mathrm{meas}}$ is known, the step response is recorded at an operating point of $D = \SI{25}{\percent}$ with a step amplitude of $\Delta D = \SI{10}{\percent}$. The open-loop plant is identified as a $\mathrm{PT_1}$ (first-order lag) system. Its parameters — gain $K$ and time constant $\tau$ — are determined by a least-squares fit to the measured data using the MATLAB function \texttt{lsqcurvefit}. The resulting transfer function of the system is given in Equation~\eqref{eq:plant_tf}, where $K = \SI{0.54641}{\celsius\per\percent}$ and $\tau = \SI{111.66}{\second}$:
+Now that $K_{\mathrm{meas}}$ is known, the step response is recorded at an operating point of $D = \SI{25}{\percent}$ with a step amplitude of $\Delta D = \SI{10}{\percent}$~\cite{laboranleitung}. The open-loop plant is identified as a $\mathrm{PT_1}$ (first-order lag) system. Its parameters — gain $K$ and time constant $\tau$ — are determined by a least-squares fit to the measured data using the MATLAB function \texttt{lsqcurvefit}. The resulting transfer function of the system is given in Equation~\eqref{eq:plant_tf}, where $K = \SI{0.54641}{\celsius\per\percent}$ and $\tau = \SI{111.66}{\second}$:
 \begin{equation}
   G(s) = \frac{0.54641}{111.66\cdot s + 1}
   \label{eq:plant_tf}
@@ -47,7 +47,7 @@ The digital PI controller is designed directly in the discrete-time domain via p
 \begin{equation*}
   G_d(z) = \frac{b_0}{z - a_1}
 \end{equation*}
-A desired closed-loop settling time of $t_{s,\mathrm{soll}} = \SI{20}{\second}$ is specified, corresponding to a continuous-time pole at $s_{\mathrm{pol}} = -4 / t_{s,\mathrm{soll}} = \SI{-0.2}{\per\second}$, which maps to the discrete-time pole $z_{\mathrm{pol}} = e^{s_{\mathrm{pol}} T_s}$.
+A desired closed-loop settling time of $t_{s,\mathrm{soll}} = \SI{20}{\second}$ is specified~\cite{laboranleitung}, corresponding to a continuous-time pole at $s_{\mathrm{pol}} = -4 / t_{s,\mathrm{soll}} = \SI{-0.2}{\per\second}$, which maps to the discrete-time pole $z_{\mathrm{pol}} = e^{s_{\mathrm{pol}} T_s}$.
 
 Writing the discrete-time PI controller (discretized via backward Euler) in the form
 \begin{equation*}
@@ -72,13 +72,13 @@ To evaluate the designed discrete-time PI controller, the open-loop Simulink mod
   \label{fig:closed_loop_system}
 \end{figure}
 
-To attenuate high-frequency measurement noise on the LM35 temperature signal, a first-order low-pass filter with unity DC gain and a cutoff frequency of $f_{\mathrm{LP}} = 0.01 \cdot f_s = \SI{1}{\hertz}$ (for $f_s = \SI{100}{\hertz}$, corresponding to $\tau_{\mathrm{LP}} = \SI{0.16}{\second}$) is designed and discretized at $T_s = \SI{0.01}{\second}$ using \texttt{c2d}:
+To attenuate high-frequency measurement noise on the LM35 temperature signal, a first-order low-pass filter with unity DC gain and a cutoff frequency of $f_{\mathrm{LP}} = 0.01 \cdot f_s = \SI{1}{\hertz}$~\cite{laboranleitung} (for $f_s = \SI{100}{\hertz}$, corresponding to $\tau_{\mathrm{LP}} = \SI{0.16}{\second}$) is designed and discretized at $T_s = \SI{0.01}{\second}$ using \texttt{c2d}:
 \begin{equation*}
   G_{\mathrm{LP}}(s) = \frac{1}{0.16\,s + 1}
 \end{equation*}
 
 \subsection{2DOF Control and Trajectory Planning}
-To follow a defined temperature profile without excessive overshoot, a two-degree-of-freedom (2DOF) control structure combining the discrete-time PI feedback controller with a feedforward controller is implemented. The piecewise linear reference trajectory $w(t) = T_{\mathrm{amb}} + y_{\mathrm{ref}}(t)$ (with $T_{\mathrm{amb}} = \SI{23}{\celsius}$) over \SI{240}{\second} is shown in Figure~\ref{fig:trajectory}.
+To follow a defined temperature profile without excessive overshoot, a two-degree-of-freedom (2DOF) control structure combining the discrete-time PI feedback controller with a feedforward controller is implemented. The piecewise linear reference trajectory $w(t) = T_{\mathrm{amb}} + y_{\mathrm{ref}}(t)$ (with $T_{\mathrm{amb}} = \SI{23}{\celsius}$) over \SI{240}{\second} is shown in Figure~\ref{fig:trajectory}~\cite{laboranleitung}.
 
 \begin{figure}[H]
   \centering
@@ -87,7 +87,7 @@ To follow a defined temperature profile without excessive overshoot, a two-degre
   \label{fig:trajectory}
 \end{figure}
 
-The feedforward control action $u_V(t)$ is computed from the inverse $\mathrm{PT_1}$ plant model $K_v(s) = G^{-1}(s) = \frac{\tau s + 1}{K}$:
+The feedforward control action $u_V(t)$ is computed from the inverse $\mathrm{PT_1}$ plant model $K_v(s) = G^{-1}(s) = \frac{\tau s + 1}{K}$~\cite{laboranleitung}:
 \begin{equation*}
   u_V(t) = \frac{y_{\mathrm{ref}}(t) + \tau \dot{y}_{\mathrm{ref}}(t)}{K}
 \end{equation*}
