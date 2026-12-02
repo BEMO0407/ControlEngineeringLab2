@@ -78,7 +78,7 @@ To attenuate high-frequency measurement noise on the LM35 temperature signal, a 
 \end{equation*}
 
 \subsection{2DOF Control and Trajectory Planning}
-To follow a defined temperature profile without excessive overshoot, a two-degree-of-freedom (2DOF) control structure combining the discrete-time PI feedback controller with a feedforward controller is implemented. The piecewise linear reference trajectory $w(t) = T_{\mathrm{amb}} + y_{\mathrm{ref}}(t)$ (with $T_{\mathrm{amb}} = \SI{23.5}{\celsius}$) over \SI{240}{\second} is shown in Figure~\ref{fig:trajectory}.
+To follow a defined temperature profile without excessive overshoot, a two-degree-of-freedom (2DOF) control structure combining the discrete-time PI feedback controller with a feedforward controller is implemented. The piecewise linear reference trajectory $w(t) = T_{\mathrm{amb}} + y_{\mathrm{ref}}(t)$ (with $T_{\mathrm{amb}} = \SI{23}{\celsius}$) over \SI{240}{\second} is shown in Figure~\ref{fig:trajectory}.
 
 \begin{figure}[H]
   \centering

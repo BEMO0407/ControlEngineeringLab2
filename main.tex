@@ -78,8 +78,29 @@
   \toprule
   Symbol & Description & Unit \\
   \midrule
-  $t$            & time & \unit{\second} \\
-  $u$            & voltage & \unit{\volt} \\
+  $a_1$                        & discrete-time plant pole & -- \\
+  $b_0$                        & discrete-time plant numerator coefficient & \unit{\celsius\per\percent} \\
+  $C_{\mathrm{dd}}(z)$         & discrete-time PI controller transfer function & \unit{\percent\per\celsius} \\
+  $D$, $\Delta D$              & PWM duty cycle, duty cycle step amplitude & \unit{\percent} \\
+  $f_{\mathrm{LP}}$, $f_s$     & low-pass cutoff frequency, sampling frequency & \unit{\hertz} \\
+  $G(s)$, $G_d(z)$             & continuous- and discrete-time plant transfer function & \unit{\celsius\per\percent} \\
+  $G_{\mathrm{LP}}(s)$         & low-pass filter transfer function & -- \\
+  $K$                          & static plant gain & \unit{\celsius\per\percent} \\
+  $K_{i,\mathrm{dd}}$          & integral gain of discrete-time PI controller & \unit{\percent\per\celsius\per\second} \\
+  $K_{\mathrm{meas}}$          & sensor measurement gain & \unit{\celsius} \\
+  $K_{p,\mathrm{dd}}$          & proportional gain of discrete-time PI controller & \unit{\percent\per\celsius} \\
+  $K_v(s)$                     & feedforward controller transfer function & \unit{\percent\per\celsius} \\
+  $\mathrm{P.O.}$              & percentage overshoot & \unit{\percent} \\
+  $R^2$                        & coefficient of determination & -- \\
+  $s_{\mathrm{pol}}$           & desired continuous-time closed-loop pole & \unit{\per\second} \\
+  $T$, $T_0$, $T_{\mathrm{amb}}$ & temperature, initial temperature, ambient temperature & \unit{\celsius} \\
+  $T_s$                        & sampling time & \unit{\second} \\
+  $T_t$ & dead time (time delay) & \unit{\second} \\
+  $t$, $t_s$, $t_{s,\mathrm{soll}}$ & time, settling time, desired settling time & \unit{\second} \\
+  $u_{\mathrm{sat}}$, $u_{\mathrm{ff}}$, $u_V$ & saturated duty cycle, feedforward control signal & \unit{\percent} \\
+  $w(t)$, $y_{\mathrm{ref}}(t)$ & reference temperature, relative reference trajectory & \unit{\celsius} \\
+  $z_{\mathrm{pol}}$, $z_0$    & desired discrete-time pole, controller zero & -- \\
+  $\tau$, $\tau_{\mathrm{LP}}$ & plant time constant, low-pass filter time constant & \unit{\second} \\
   \bottomrule
 \end{tabularx}
 \par

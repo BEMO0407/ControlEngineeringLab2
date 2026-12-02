@@ -1,11 +1,20 @@
 \chapter{Discussion and Interpretation}\label{ch:discussion}
-% Meist der wichtigste Teil: hier ausreichend Platz einplanen.
 
 \section{Comparison of Measurement, Theory and Simulation}\label{sec:comparison}
-% Abweichungen benennen und begründen.
+The open-loop identification achieved a coefficient of determination of $R^2 = \num{0.9876}$, confirming that the resistive heating system is accurately described by a first-order $\mathrm{PT_1}$ model ($K = \SI{0.54641}{\celsius\per\percent}$, $\tau = \SI{111.66}{\second}$) with negligible dead time ($T_t \approx \SI{0}{\second}$).
+
+For the 1DOF discrete-time PI controller, pole-zero cancellation theoretically yields a first-order closed-loop response with a settling time of $t_{s,\mathrm{soll}} = \SI{20}{\second}$ and no overshoot. In the real measurement, however, the large setpoint step from \SI{23.77}{\celsius} to \SI{35}{\celsius} drives the actuator into \SI{100}{\percent} saturation for the first \SI{37}{\second}. Because no anti-windup scheme was implemented, the integral term accumulates during saturation, resulting in an overshoot of $\mathrm{P.O.} = \SI{8.66}{\percent}$ and a settling time exceeding the \SI{220.7}{\second} measurement window.
+
+Adding the 2DOF feedforward controller $K_v(s) = G^{-1}(s)$ with a smooth ramp trajectory drastically improves performance: the overshoot at the \SI{38}{\celsius} plateau drops to $\mathrm{P.O.} = \SI{0.93}{\percent}$, and the tracking error remains below \SI{0.45}{\celsius} throughout heating and holding (\SIrange{5}{180}{\second}). Furthermore, activating the \SI{1}{\hertz} low-pass filter in the 2DOF experiment noticeably reduces high-frequency fluctuations on both the measured temperature and the duty cycle compared to the unfiltered 1DOF run.
+
 
 \section{Limitations}\label{sec:limitations}
-% Messunsicherheit, Reproduzierbarkeit, Modellannahmen.
+Several physical and experimental limitations affect the results:
+\begin{itemize}
+  \item \textbf{Varying ambient conditions:} The experiments were conducted on different days under slightly different ambient temperatures ($T_0 = \SI{23.77}{\celsius}$ in the 1DOF step test vs.\ $T_{\mathrm{amb}} = \SI{23}{\celsius}$ in the 2DOF run, and $T_0 = \SI{27.52}{\celsius}$ at the \SI{25}{\percent} operating point in open loop). Changes in room temperature and air convection alter the heat loss to the surroundings, which the feedback controller must compensate.
+  \item \textbf{Passive cooling only:} The resistor can only apply positive heating power (\SIrange{0}{100}{\percent} duty cycle). During the cooling ramp, the theoretical feedforward signal $u_{\mathrm{ff}}$ becomes negative, but the actuator saturates at \SI{0}{\percent} from $t \approx \SI{173}{\second}$ onward. Consequently, the system cools only at its natural time constant $\tau$, causing the \SI{2.96}{\celsius} deviation at $t = \SI{240}{\second}$.
+  \item \textbf{Sensor noise and saturation:} Without filtering, LM35 measurement noise causes heavy PWM switching fluctuations when amplified by $K_p$, while the lack of anti-windup limits step-response performance.
+\end{itemize}
 
 \section{Conclusion}\label{sec:conclusion}
-% Zusammenfassung der wichtigsten Erkenntnisse und Ausblick.
+The heating system was successfully modeled as a $\mathrm{PT_1}$ plant and controlled on an STM32 Nucleo board using a direct discrete-time PI controller. While 1DOF step control suffers from saturation-induced overshoot ($\SI{8.66}{\percent}$), combining the PI controller with a 2DOF feedforward trajectory and a \SI{1}{\hertz} low-pass filter achieves accurate tracking (max.\ error $\SI{0.45}{\celsius}$) with virtually no overshoot ($\SI{0.93}{\percent}$). For future improvements, adding an anti-windup mechanism to the PI controller and active cooling (if fast cool-down profiles are required) is recommended.
