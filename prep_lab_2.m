@@ -71,13 +71,16 @@ t_traj = (0:Ts:250)';
 figure;
 subplot(2,1,1); grid on; hold on;
 plot(t_traj, w_traj - T_amb, 'LineWidth', 1.5);
-xlabel('Zeit / s'); ylabel('\Delta T_{ref} / °C');
-title('Trajectorie to the roomtemperatur ');
+xlabel('Time / s'); ylabel('\Delta T_{ref} / °C');
+%title('Trajectorie to the roomtemperatur ');
+set(gcf, 'Units', 'centimeters', 'Position', [2 2 16 11]);  % 16x11 cm (für 1 Subplot z.B. [2 2 16 8])
+set(findall(gcf, '-property', 'FontSize'), 'FontSize', 11);
+exportgraphics(gcf, 'img/trajectory.png', 'Resolution', 300);
 
 subplot(2,1,2); grid on; hold on;
 plot(t_traj, uV_traj, 'LineWidth', 1.5, 'DisplayName', 'u_V');
 plot(t_traj, min(max(uV_traj, 0), 100), '--', 'LineWidth', 1.5, 'DisplayName', 'u_V (begrenzt 0..100 %)');
-xlabel('Zeit / s'); ylabel('Vorsteuerung u_V / %');
+xlabel('Time / s'); ylabel('Vorsteuerung u_V / %');
 title('Calculated Control K_v(s) = (\tau s + 1)/K');
 legend('Location', 'northeast');
 

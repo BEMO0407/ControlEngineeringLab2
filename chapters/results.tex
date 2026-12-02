@@ -3,4 +3,38 @@
 % Einheiten und Bezug auf die Messdaten (M099--M101). Diagramme: Vorlagen.tex, Kapitel 5.
 % Messdaten für pgfplots als CSV in data/ ablegen.
 
-\section{Measurement Results}\label{sec:res-measurement}
+\section{Open-Loop Step Response and System Identification}\label{sec:res-openloop}
+The measured open-loop step response for a duty cycle step from \SI{25}{\percent} to \SI{35}{\percent} and the corresponding least-squares $\mathrm{PT_1}$ fit from Equation~\eqref{eq:plant_tf} are shown in Figure~\ref{fig:res_open_loop}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{img/open_loop_step_response.png}
+  \caption[Open-loop step response]{Measured open-loop step response and fitted $\mathrm{PT_1}$ model}
+  \label{fig:res_open_loop}
+\end{figure}
+
+Starting from an initial steady-state temperature of $T_0 = \SI{27.52}{\celsius}$, the temperature rises continuously following a first-order exponential curve and reaches approximately \SI{32.3}{\celsius} at the end of the \SI{230}{\second} measurement window. The fitted $\mathrm{PT_1}$ model with $K = \SI{0.54641}{\celsius\per\percent}$ and $\tau = \SI{111.66}{\second}$ achieves a coefficient of determination of $R^2 = \num{0.9876}$.
+
+\section{Closed-Loop Step Response}\label{sec:res-closedloop}
+Figure~\ref{fig:res_closed_loop} shows the measured closed-loop step response for a setpoint step from ambient temperature to \SI{35}{\celsius} using the discrete-time PI controller, together with the saturated duty cycle.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{img/closed_loop_step_response.png}
+  \caption[Closed-loop step response]{Measured closed-loop step response (top) and saturated duty cycle (bottom) for a setpoint of \SI{35}{\celsius}}
+  \label{fig:res_closed_loop}
+\end{figure}
+
+Using the designed controller gains ($K_{p,\mathrm{dd}} = \SI{40.8277}{\percent\per\celsius}$, $K_{i,\mathrm{dd}} = \SI{0.3657}{\percent\per\celsius\per\second}$), the measured system rises from $T_0 = \SI{23.77}{\celsius}$ to a peak temperature of \SI{35.97}{\celsius}, corresponding to a percentage overshoot of $\mathrm{P.O.} = \SI{8.66}{\percent}$. During the first \SI{37}{\second}, the controller output remains saturated at \SI{100}{\percent} duty cycle. At the end of the \SI{220.7}{\second} measurement, a remaining deviation of \SI{0.28}{\celsius} is observed, meaning the temperature has not yet settled within the $\pm\SI{2}{\percent}$ band ($t_s > \SI{220.7}{\second}$).
+
+\section{2DOF Control and Trajectory Tracking}\label{sec:res-2dof}
+The measured temperature response for the 2DOF trajectory-tracking experiment ($T_{\mathrm{amb}} = \SI{23}{\celsius}$) is presented in Figure~\ref{fig:res_2dof}, alongside the reference trajectory $w(t)$, the saturated total duty cycle $u_{\mathrm{sat}}$, and the feedforward signal $u_{\mathrm{ff}}$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{img/2dof_trajectory_response.png}
+  \caption[2DOF trajectory tracking]{Measured and reference temperature (top) and control signals (bottom) for the 2DOF trajectory control}
+  \label{fig:res_2dof}
+\end{figure}
+
+During the heating, holding, and initial cooling phases (\SIrange{5}{180}{\second}), the measured temperature follows the reference profile with a maximum tracking error of \SI{0.45}{\celsius}. At the transition to the \SI{38}{\celsius} plateau ($t = \SI{80}{\second}$), the temperature reaches a peak of \SI{38.14}{\celsius}, corresponding to a percentage overshoot of $\mathrm{P.O.} = \SI{0.93}{\percent}$. From approximately $t = \SI{173}{\second}$ onward, the actuator saturates at \SI{0}{\percent} duty cycle, resulting in a deviation of \SI{2.96}{\celsius} from the reference trajectory at $t = \SI{240}{\second}$.

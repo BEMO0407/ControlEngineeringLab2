@@ -80,11 +80,15 @@ fprintf('Tt  = %.2f s\n', Tt);
 fprintf('R^2 = %.4f\n', R2);
  
 figure; hold on; grid on;
-plot(tt, Tm, '.', 'Color', [0.6 0.6 0.6], 'DisplayName', 'Messung');
-plot(tt, model(p,tt), 'r', 'LineWidth', 1.5, 'DisplayName', 'Fit PT1T_t');
-xlabel('t - t_{Sprung} / s'); ylabel('Temperatur / °C');
-title(sprintf('K = %.3f °C/%%,  \\tau = %.1f s,  T_t = %.2f s', K, tau, Tt));
+plot(tt, Tm, '.', 'Color', [0.6 0.6 0.6], 'DisplayName', 'Measurement');
+plot(tt, model(p,tt), 'Color', [0 0.4470 0.7410], 'LineWidth', 1.5, 'DisplayName', 'PT_1 fit');
+xlabel('t - t_{step} / s'); ylabel('Temperature / °C');
+%title(sprintf('K = %.3f °C/%%,  \\tau = %.1f s,  T_t = %.2f s', K, tau, Tt));
 legend('Location', 'southeast');
+
+set(gcf, 'Units', 'centimeters', 'Position', [2 2 16 11]);  % 16x11 cm (für 1 Subplot z.B. [2 2 16 8])
+set(findall(gcf, '-property', 'FontSize'), 'FontSize', 11);
+exportgraphics(gcf, 'img/open_loop_step_response.png', 'Resolution', 300);
  
 % Streckenmodell (s-Bereich)
 G   = tf(K, [tau 1], 'InputDelay', Tt);   % PT1Tt (Variante A)
