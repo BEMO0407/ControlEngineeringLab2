@@ -10,21 +10,21 @@ The equipment is listed in Table~\ref{tab:equipment}.
   \label{tab:equipment}
   \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X l}
     \toprule
-    Component & Description & Type \\
+    Component & Description & Manufacturer / Type \\
     \midrule
-    STM32 Nucleo Board      & micro-controller & Nucleo-F401RE \\
-    Heating resistor    & heat source                     & \SI{150}{\ohm} resistor \\
-    Temperature sensor  & measures resistor temperature   & LM35 \\
-    MOSFET & needed as amplifier & FDB8880 \\
-    Software & identification, controller design & MATLAB/Simulink R2026b \\
+    STM32 Nucleo Board & Microcontroller (\SI{3.3}{\volt} ADC reference) & STMicroelectronics Nucleo-F401RE \\
+    Heating resistor   & Heat source & \SI{150}{\ohm} resistor \\
+    Temperature sensor & Sensor (\SI{10}{\milli\volt\per\celsius}, $\pm\SI{0.5}{\celsius}$ at \SI{25}{\celsius}) & Texas Instruments LM35 \\
+    Amplifier board    & PWM MOSFET switch (\SI{12}{\volt} supply) & MCI heating shield (FDB8880) \\
+    Software           & Identification, controller design & MathWorks MATLAB/Simulink R2026b \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\section{System identification}\label{sec:method}
+\section{System Identification}\label{sec:method}
 % Vorgehen, Modelle und Grundgleichungen. Zentrale Gleichungen mit Legende (M042),
 % nur referenzierte Gleichungen nummerieren (equation), sonst equation* (M040).
-The step response is recorded using the open-loop system provided by the lecturer~\cite{laboranleitung}, as shown in Figure~\ref{fig:open_loop_system}.
+The step response is recorded using the open loop system provided by the lecturer~\cite{laboranleitung}, as shown in Figure~\ref{fig:open_loop_system}.
 
 \begin{figure}[H]
   \centering
@@ -33,56 +33,93 @@ The step response is recorded using the open-loop system provided by the lecture
   \label{fig:open_loop_system}
 \end{figure}
 
-To identify the gain $K_{\mathrm{meas}}$, which is needed to obtain the actual temperature from the analog output value, the sensitivity of the LM35 and the analog reference voltage of the STM32 Nucleo board need to be considered. The scale factor of the LM35 is specified in the datasheet~\cite{lm35_datasheet} as \SI{10}{\milli\volt\per\celsius}, while the analog reference voltage of the STM32 Nucleo board is \SI{3.3}{\volt}. Consequently, the gain $K_{\mathrm{meas}}$ is calculated as the ratio of the reference voltage to the sensor sensitivity, resulting in a value of \SI{330}{\celsius} ($\SI{3.3}{\volt} / \SI{10}{\milli\volt\per\celsius} = \SI{330}{\celsius}$).
+To identify the gain $K_{\mathrm{meas}}$, which scales the normalized analog input ($0$ to $1$) to temperature, the LM35 sensitivity (\SI{10}{\milli\volt\per\celsius}~\cite{lm35_datasheet}) and the Nucleo analog reference voltage (\SI{3.3}{\volt}) are used:
+\begin{equation*}
+  K_{\mathrm{meas}} = \frac{\SI{3.3}{\volt}}{\SI{10}{\milli\volt\per\celsius}} = \frac{\SI{3.3}{\volt}}{\SI{0.010}{\volt\per\celsius}} = \SI{330}{\celsius}
+\end{equation*}
 
-Now that $K_{\mathrm{meas}}$ is known, the step response is recorded at an operating point of $D = \SI{25}{\percent}$ with a step amplitude of $\Delta D = \SI{10}{\percent}$~\cite{laboranleitung}. The open-loop plant is identified as a $\mathrm{PT_1}$ (first-order lag) system. Its parameters — gain $K$ and time constant $\tau$ — are determined by a least-squares fit to the measured data using the MATLAB function \texttt{lsqcurvefit}. The resulting transfer function of the system is given in Equation~\eqref{eq:plant_tf}, where $K = \SI{0.54641}{\celsius\per\percent}$ and $\tau = \SI{111.66}{\second}$:
+Now that $K_{\mathrm{meas}}$ is known, the step response is recorded at an operating point of $D = \SI{25}{\percent}$ with a step amplitude of $\Delta D = \SI{10}{\percent}$~\cite{laboranleitung}. The open loop plant is identified as a $\mathrm{PT_1}$ (first order lag) system whose gain $K$ and time constant $\tau$ are determined by a least squares fit using \texttt{lsqcurvefit}. The resulting transfer function is given in Equation~\eqref{eq:plant_tf}:
 \begin{equation}
-  G(s) = \frac{0.54641}{111.66\cdot s + 1}
+  G(s) = \frac{K}{\tau s + 1} = \frac{0.5464}{111.66\cdot s + 1}
   \label{eq:plant_tf}
 \end{equation}
+\begin{legendtable}{l l l}
+  $G(s)$ & continuous time plant transfer function & \unit{\celsius\per\percent} \\
+  $K$    & static plant gain (\SI{0.5464}{\celsius\per\percent}) & \unit{\celsius\per\percent} \\
+  $\tau$ & plant time constant (\SI{111.66}{\second}) & \unit{\second} \\
+\end{legendtable}
 
 \section{Controller Design}
-\subsection{Direct Discrete-Time Design}
-The digital PI controller is designed directly in the discrete-time domain via pole placement and pole-zero cancellation, as the dead time $T_t$ is negligible compared to the time constant $\tau$. First, the continuous-time $\mathrm{PT_1}$ plant $G(s)$ from Equation~\eqref{eq:plant_tf} is discretized with a sampling time of $T_s = \SI{0.01}{\second}$ using a zero-order hold (\texttt{zoh}):
-\begin{equation*}
-  G_d(z) = \frac{b_0}{z - a_1}
-\end{equation*}
-A desired closed-loop settling time of $t_{s,\mathrm{soll}} = \SI{20}{\second}$ is specified~\cite{laboranleitung}, corresponding to a continuous-time pole at $s_{\mathrm{pol}} = -4 / t_{s,\mathrm{soll}} = \SI{-0.2}{\per\second}$, which maps to the discrete-time pole $z_{\mathrm{pol}} = e^{s_{\mathrm{pol}} T_s}$.
+\subsection{Ziegler-Nichols Step Response Method}
+Ziegler-Nichols Method~1 is first applied using the identified plant parameters~\cite{laboranleitung}:
+\begin{equation}
+  K_{p,\mathrm{ZN}} = \frac{0.9\,\tau}{K\,T_t}, \qquad
+  T_{n,\mathrm{ZN}} = 3.33\,T_t, \qquad
+  K_{i,\mathrm{ZN}} = \frac{K_{p,\mathrm{ZN}}}{T_{n,\mathrm{ZN}}}
+  \label{eq:zn_tuning}
+\end{equation}
+\begin{legendtable}{l l l}
+  $K_{p,\mathrm{ZN}}$, $K_{i,\mathrm{ZN}}$ & proportional and integral controller gains & \unit{\percent\per\celsius}, \unit{\percent\per\celsius\per\second} \\
+  $T_{n,\mathrm{ZN}}$, $T_t$ & integral reset time, plant dead time & \unit{\second} \\
+\end{legendtable}
+Since dead time is negligible ($T_t < \SI{0.05}{\second}$), the fallback $T_{t,\mathrm{ZN}} = \SI{0.2}{\second}$~\cite{laboranleitung} is used. Equation~\eqref{eq:zn_tuning} gives $K_{p,\mathrm{ZN}} = \frac{0.9 \cdot \SI{111.66}{\second}}{\SI{0.5464}{\celsius\per\percent} \cdot \SI{0.2}{\second}} = \SI{919.6}{\percent\per\celsius}$, $T_{n,\mathrm{ZN}} = 3.33 \cdot \SI{0.2}{\second} = \SI{0.666}{\second}$, and $K_{i,\mathrm{ZN}} = \frac{\SI{919.6}{\percent\per\celsius}}{\SI{0.666}{\second}} = \SI{1381}{\percent\per\celsius\per\second}$, with $C_{\mathrm{ZN}}(z) = K_{p,\mathrm{ZN}} + K_{i,\mathrm{ZN}} \frac{T_s z}{z - 1}$ ($T_s = \SI{0.01}{\second}$). Because these gains are too large for hardware operation, a direct discrete time design follows.
 
-Writing the discrete-time PI controller (discretized via backward Euler) in the form
+\newpage
+\subsection{Direct Discrete Time Design}
+The digital PI controller is designed directly in discrete time via pole placement and pole-zero cancellation, as the dead time $T_t$ is negligible compared to $\tau$. Discretizing the $\mathrm{PT_1}$ plant $G(s)$ from Equation~\eqref{eq:plant_tf} at $T_s = \SI{0.01}{\second}$ using a zero order hold (\texttt{zoh}) gives:
+\begin{equation*}
+  G_d(z) = \frac{b_0}{z - a_1}, \qquad
+  a_1 = e^{-T_s/\tau}, \qquad
+  b_0 = K (1 - a_1)
+\end{equation*}
+\begin{legendtable}{l l l}
+  $G_d(z)$ & discrete time plant transfer function & \unit{\celsius\per\percent} \\
+  $a_1$, $b_0$ & discrete time plant pole and numerator coefficient & --, \unit{\celsius\per\percent} \\
+\end{legendtable}
+A desired closed loop settling time of $t_{s,\mathrm{des}} = \SI{20}{\second}$ is specified~\cite{laboranleitung}, corresponding to a continuous time pole at $s_{\mathrm{pol}} = -4 / \SI{20}{\second} = \SI{-0.2}{\per\second}$ and discrete time pole $z_{\mathrm{pol}} = e^{s_{\mathrm{pol}} T_s}$.
+
+Writing the discrete time PI controller (backward Euler) as
 \begin{equation*}
   C_{\mathrm{dd}}(z) = K_{p,\mathrm{dd}} + K_{i,\mathrm{dd}} \frac{T_s z}{z - 1}
   = \frac{(K_{p,\mathrm{dd}} + K_{i,\mathrm{dd}} T_s) z - K_{p,\mathrm{dd}}}{z - 1},
 \end{equation*}
-its zero $z_0 = \frac{K_{p,\mathrm{dd}}}{K_{p,\mathrm{dd}} + K_{i,\mathrm{dd}} T_s}$ is chosen to cancel the plant pole ($z_0 = a_1$). Placing the remaining closed-loop pole at $z_{\mathrm{pol}}$ yields the controller gains:
+its zero $z_0 = \frac{K_{p,\mathrm{dd}}}{K_{p,\mathrm{dd}} + K_{i,\mathrm{dd}} T_s}$ is chosen to cancel the plant pole ($z_0 = a_1$). Placing the closed loop pole at $z_{\mathrm{pol}}$ yields:
 \begin{equation*}
   K_{p,\mathrm{dd}} = \frac{a_1 (1 - z_{\mathrm{pol}})}{b_0}, \qquad
   K_{i,\mathrm{dd}} = \frac{(1 - a_1)(1 - z_{\mathrm{pol}})}{b_0 T_s}
 \end{equation*}
+Substituting $K = \SI{0.5464}{\celsius\per\percent}$, $\tau = \SI{111.66}{\second}$, and $T_s = \SI{0.01}{\second}$ gives:
+\begin{align*}
+  a_1 &= e^{-\SI{0.01}{\second} / \SI{111.66}{\second}} = 0.999910, \\
+  b_0 &= \SI{0.5464}{\celsius\per\percent} \cdot (1 - 0.999910) = 4.893 \times 10^{-5}\,\unit{\celsius\per\percent}, \\
+  z_{\mathrm{pol}} &= e^{\SI{-0.2}{\per\second} \cdot \SI{0.01}{\second}} = 0.998002, \\
+  K_{p,\mathrm{dd}} &= \frac{0.999910 \cdot (1 - 0.998002)}{4.893 \times 10^{-5}\,\unit{\celsius\per\percent}} = \SI{40.83}{\percent\per\celsius}, \\
+  K_{i,\mathrm{dd}} &= \frac{(1 - 0.999910)(1 - 0.998002)}{4.893 \times 10^{-5}\,\unit{\celsius\per\percent} \cdot \SI{0.01}{\second}} = \SI{0.3657}{\percent\per\celsius\per\second}.
+\end{align*}
 
-Inserting the identified plant parameters ($K = \SI{0.54641}{\celsius\per\percent}$, $\tau = \SI{111.66}{\second}$) and $T_s = \SI{0.01}{\second}$ yields $a_1 = 0.999910$, $b_0 = 4.8933 \times 10^{-5}$, and $z_{\mathrm{pol}} = 0.998002$, resulting in the controller gains $K_{p,\mathrm{dd}} = \SI{40.8277}{\percent\per\celsius}$ and $K_{i,\mathrm{dd}} = \SI{0.3657}{\percent\per\celsius\per\second}$.
-
-\subsection{Closed-Loop Implementation and Filtering}
-To evaluate the designed discrete-time PI controller, the open-loop Simulink model is extended to a closed-loop system, as shown in Figure~\ref{fig:closed_loop_system}, and tested with a setpoint step to \SI{35}{\celsius} starting from ambient temperature. A saturation block limiting the controller output to \SIrange{0}{100}{\percent} duty cycle is placed after the PI controller to account for the physical actuator limits.
+\newpage
+\subsection{Closed Loop Implementation and Filtering}
+To evaluate the designed discrete time PI controller, the open loop Simulink model is extended to a closed loop system, as shown in Figure~\ref{fig:closed_loop_system}, and tested with a setpoint step to \SI{35}{\celsius} starting from ambient temperature. A saturation block limiting the controller output to \SIrange{0}{100}{\percent} duty cycle is placed after the PI controller to account for the physical actuator limits.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=1\textwidth]{img/closed_loop_system.png}
-  \caption[Closed-loop Simulink model]{Closed-loop and 2DOF Simulink model implemented on the STM32 microcontroller}
+  \caption[Closed loop Simulink model]{Closed loop and 2DOF Simulink model implemented on the STM32 microcontroller}
   \label{fig:closed_loop_system}
 \end{figure}
 
-To attenuate high-frequency measurement noise on the LM35 temperature signal, a first-order low-pass filter with unity DC gain and a cutoff frequency of $f_{\mathrm{LP}} = 0.01 \cdot f_s = \SI{1}{\hertz}$~\cite{laboranleitung} (for $f_s = \SI{100}{\hertz}$, corresponding to $\tau_{\mathrm{LP}} = \SI{0.16}{\second}$) is designed and discretized at $T_s = \SI{0.01}{\second}$ using \texttt{c2d}:
+To attenuate high frequency measurement noise on the LM35 temperature signal, a first order low pass filter with unity DC gain and cutoff frequency $f_{\mathrm{LP}} = 0.01 \cdot f_s = 0.01 \cdot \SI{100}{\hertz} = \SI{1}{\hertz}$~\cite{laboranleitung} ($\tau_{\mathrm{LP}} = \frac{1}{2\pi f_{\mathrm{LP}}} = \frac{1}{2\pi \cdot \SI{1}{\hertz}} \approx \SI{0.16}{\second}$) is designed and discretized at $T_s = \SI{0.01}{\second}$ using \texttt{c2d}:
 \begin{equation*}
   G_{\mathrm{LP}}(s) = \frac{1}{0.16\,s + 1}
 \end{equation*}
 
+\newpage
 \subsection{2DOF Control and Trajectory Planning}
-To follow a defined temperature profile without excessive overshoot, a two-degree-of-freedom (2DOF) control structure combining the discrete-time PI feedback controller with a feedforward controller is implemented. The piecewise linear reference trajectory $w(t) = T_{\mathrm{amb}} + y_{\mathrm{ref}}(t)$ (with $T_{\mathrm{amb}} = \SI{23}{\celsius}$) over \SI{240}{\second} is shown in Figure~\ref{fig:trajectory}~\cite{laboranleitung}.
+To follow a defined temperature profile without excessive overshoot, a two degree of freedom (2DOF) control structure combining the discrete time PI feedback controller with a feedforward controller is implemented. The piecewise linear reference trajectory $w(t) = T_{\mathrm{amb}} + y_{\mathrm{ref}}(t)$ (with $T_{\mathrm{amb}} = \SI{23}{\celsius}$) over \SI{240}{\second} is shown in Figure~\ref{fig:trajectory}~\cite{laboranleitung}.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.9\textwidth]{img/trajectory.png}
+  \includegraphics[width=0.85\textwidth]{img/trajectory.png}
   \caption[Reference trajectory]{Reference temperature trajectory $y_{\mathrm{ref}}(t)$ relative to ambient temperature}
   \label{fig:trajectory}
 \end{figure}
@@ -91,4 +128,8 @@ The feedforward control action $u_V(t)$ is computed from the inverse $\mathrm{PT
 \begin{equation*}
   u_V(t) = \frac{y_{\mathrm{ref}}(t) + \tau \dot{y}_{\mathrm{ref}}(t)}{K}
 \end{equation*}
+\begin{legendtable}{l l l}
+  $u_V(t)$ & feedforward control signal & \unit{\percent} \\
+  $y_{\mathrm{ref}}(t)$ & relative reference temperature trajectory & \unit{\celsius} \\
+\end{legendtable}
 The resulting duty cycle is added to the feedback controller output and saturated to the valid actuator range of \SIrange{0}{100}{\percent}.

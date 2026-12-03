@@ -3,32 +3,50 @@
 % Einheiten und Bezug auf die Messdaten (M099--M101). Diagramme: Vorlagen.tex, Kapitel 5.
 % Messdaten für pgfplots als CSV in data/ ablegen.
 
-\section{Open-Loop Step Response and System Identification}\label{sec:res-openloop}
-The measured open-loop step response for a duty cycle step from \SI{25}{\percent} to \SI{35}{\percent} and the corresponding least-squares $\mathrm{PT_1}$ fit from Equation~\eqref{eq:plant_tf} are shown in Figure~\ref{fig:res_open_loop}.
+\section{Open Loop Step Response and System Identification}\label{sec:res-openloop}
+The measured open loop step response for a duty cycle step from \SI{25}{\percent} to \SI{35}{\percent} and the corresponding least squares $\mathrm{PT_1}$ fit from Equation~\eqref{eq:plant_tf} are shown in Figure~\ref{fig:res_open_loop}.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.9\textwidth]{img/open_loop_step_response.png}
-  \caption[Open-loop step response]{Measured open-loop step response and fitted $\mathrm{PT_1}$ model}
+  \includegraphics[width=0.70\textwidth]{img/open_loop_step_response.png}
+  \caption[Open loop step response]{Measured open loop step response and fitted $\mathrm{PT_1}$ model}
   \label{fig:res_open_loop}
 \end{figure}
 
-Starting from an initial steady-state temperature of $T_0 = \SI{27.52}{\celsius}$, the temperature rises continuously following a first-order exponential curve and reaches approximately \SI{32.3}{\celsius} at the end of the \SI{230}{\second} measurement window. The fitted $\mathrm{PT_1}$ model with $K = \SI{0.54641}{\celsius\per\percent}$ and $\tau = \SI{111.66}{\second}$ achieves a coefficient of determination of $R^2 = \num{0.9876}$.
+Starting from an initial steady state temperature of $T_0 = \SI{27.52}{\celsius}$, the temperature rises continuously following a first order exponential curve and reaches approximately \SI{32.3}{\celsius} at the end of the \SI{230}{\second} measurement window. The fitted $\mathrm{PT_1}$ model with $K = \SI{0.5464}{\celsius\per\percent}$ and $\tau = \SI{111.66}{\second}$ achieves a coefficient of determination of $R^2 = \num{0.9876}$.
 
-\section{Closed-Loop Step Response}\label{sec:res-closedloop}
-Figure~\ref{fig:res_closed_loop} shows the measured closed-loop step response for a setpoint step from ambient temperature to \SI{35}{\celsius} using the discrete-time PI controller, together with the saturated duty cycle.
+\newpage
+\section{Closed Loop Step Response}\label{sec:res-closedloop}
+Table~\ref{tab:controller_comparison} compares the PI controller gains obtained from the Ziegler-Nichols method and the Direct Discrete Time Design.
+
+\begin{table}[H]
+  \centering
+  \caption[Comparison of PI controller parameters]{Comparison of PI controller parameters from Ziegler-Nichols and Direct Discrete Time Design}
+  \label{tab:controller_comparison}
+  \begin{tabularx}{\textwidth}{X r r r}
+    \toprule
+    Design method & $K_p / (\unit{\percent\per\celsius})$ & $T_n / \unit{\second}$ & $K_i / (\unit{\percent\per\celsius\per\second})$ \\
+    \midrule
+    Ziegler-Nichols ($T_{t,\mathrm{ZN}} = \SI{0.2}{\second}$) & \num{919.6} & \num{0.666} & \num{1381} \\
+    Direct Discrete Time ($t_{s,\mathrm{des}} = \SI{20}{\second}$) & \num{40.83} & \num{111.66} & \num{0.3657} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The Ziegler-Nichols proportional gain $K_{p,\mathrm{ZN}}$ is about \num{22.5} times larger than $K_{p,\mathrm{dd}}$, and the integral gain $K_{i,\mathrm{ZN}}$ is roughly \num{3776} times larger than $K_{i,\mathrm{dd}}$. Consequently, the Ziegler-Nichols parameters are not suitable for hardware operation, and the experiments are performed with the Direct Discrete Time controller. Figure~\ref{fig:res_closed_loop} shows the measured closed loop step response to \SI{35}{\celsius}.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.9\textwidth]{img/closed_loop_step_response.png}
-  \caption[Closed-loop step response]{Measured closed-loop step response (top) and saturated duty cycle (bottom) for a setpoint of \SI{35}{\celsius}}
+  \includegraphics[width=0.52\textwidth]{img/closed_loop_step_response.png}
+  \caption[Closed loop step response]{Measured closed loop step response (top) and saturated duty cycle (bottom) for a setpoint of \SI{35}{\celsius}}
   \label{fig:res_closed_loop}
 \end{figure}
 
-Using the designed controller gains ($K_{p,\mathrm{dd}} = \SI{40.8277}{\percent\per\celsius}$, $K_{i,\mathrm{dd}} = \SI{0.3657}{\percent\per\celsius\per\second}$), the measured system rises from $T_0 = \SI{23.77}{\celsius}$ to a peak temperature of \SI{35.97}{\celsius}, corresponding to a percentage overshoot of $\mathrm{P.O.} = \SI{8.66}{\percent}$. During the first \SI{37}{\second}, the controller output remains saturated at \SI{100}{\percent} duty cycle. At the end of the \SI{220.7}{\second} measurement, a remaining deviation of \SI{0.28}{\celsius} is observed, meaning the temperature has not yet settled within the $\pm\SI{2}{\percent}$ band ($t_s > \SI{220.7}{\second}$).
+Using $K_{p,\mathrm{dd}} = \SI{40.83}{\percent\per\celsius}$ and $K_{i,\mathrm{dd}} = \SI{0.3657}{\percent\per\celsius\per\second}$, the temperature rises from $T_0 = \SI{23.77}{\celsius}$ to a peak of $T_{\max} = \SI{35.97}{\celsius}$. From $\mathrm{P.O.} = \frac{T_{\max} - T_{\mathrm{target}}}{T_{\mathrm{target}} - T_0} \cdot \SI{100}{\percent}$, the logged Run~5 data yield $\mathrm{P.O.} = \SI{8.66}{\percent}$. During the first \SI{37}{\second}, the output remains saturated at \SI{100}{\percent} duty cycle; at \SI{220.7}{\second}, a deviation of \SI{0.28}{\celsius} remains ($t_s > \SI{220.7}{\second}$).
 
+\newpage
 \section{2DOF Control and Trajectory Tracking}\label{sec:res-2dof}
-The measured temperature response for the 2DOF trajectory-tracking experiment ($T_{\mathrm{amb}} = \SI{23}{\celsius}$) is presented in Figure~\ref{fig:res_2dof}, alongside the reference trajectory $w(t)$, the saturated total duty cycle $u_{\mathrm{sat}}$, and the feedforward signal $u_{\mathrm{ff}}$.
+The measured temperature response for the 2DOF trajectory tracking experiment ($T_{\mathrm{amb}} = \SI{23}{\celsius}$) is presented in Figure~\ref{fig:res_2dof}, alongside the reference trajectory $w(t)$, the saturated total duty cycle $u_{\mathrm{sat}}$, and the feedforward signal $u_{\mathrm{ff}}$.
 
 \begin{figure}[H]
   \centering

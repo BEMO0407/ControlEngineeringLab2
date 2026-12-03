@@ -82,7 +82,7 @@ fprintf('R^2 = %.4f\n', R2);
 figure; hold on; grid on;
 plot(tt, Tm, '.', 'Color', [0.6 0.6 0.6], 'DisplayName', 'Measurement');
 plot(tt, model(p,tt), 'Color', [0 0.4470 0.7410], 'LineWidth', 1.5, 'DisplayName', 'PT_1 fit');
-xlabel('t - t_{step} / s'); ylabel('Temperature / °C');
+xlabel('$(t - t_{\mathrm{step}}) / \mathrm{s}$', 'Interpreter', 'latex'); ylabel('Temperature / °C');
 %title(sprintf('K = %.3f °C/%%,  \\tau = %.1f s,  T_t = %.2f s', K, tau, Tt));
 legend('Location', 'southeast');
 
