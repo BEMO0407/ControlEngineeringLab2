@@ -33,7 +33,7 @@ Table~\ref{tab:controller_comparison} compares the PI controller gains obtained 
   \end{tabularx}
 \end{table}
 
-The Ziegler-Nichols proportional gain $K_{p,\mathrm{ZN}}$ is about \num{22.5} times larger than $K_{p,\mathrm{dd}}$, and the integral gain $K_{i,\mathrm{ZN}}$ is roughly \num{3776} times larger than $K_{i,\mathrm{dd}}$. Consequently, the Ziegler-Nichols parameters are not suitable for hardware operation, and the experiments are performed with the Direct Discrete Time controller. Figure~\ref{fig:res_closed_loop} shows the measured closed loop step response to \SI{35}{\celsius}.
+The Ziegler-Nichols proportional gain $K_{p,\mathrm{ZN}}$ is about \num{22.5} times larger than $K_{p,\mathrm{dd}}$, and the integral gain $K_{i,\mathrm{ZN}}$ is roughly \num{3776} times larger than $K_{i,\mathrm{dd}}$. Consequently, the Ziegler-Nichols parameters are not suitable for hardware operation, as confirmed by the hardware test shown in Figure~\ref{fig:app_zn_fail} in Appendix~\ref{app:data}, and the experiments are performed with the Direct Discrete Time controller. Figure~\ref{fig:res_closed_loop} shows the measured closed loop step response to \SI{35}{\celsius}.
 
 \begin{figure}[H]
   \centering

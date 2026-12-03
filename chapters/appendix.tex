@@ -5,3 +5,12 @@
 % Zwei Abbildungen nebeneinander: floatrow + \ffigbox (siehe Vorlagen.tex, Kapitel 5).
 % =====================================================================
 \chapter{Additional Data}\label{app:data}
+\section{Ziegler-Nichols Closed-Loop Measurement}\label{app:zn-fail}
+Figure~\ref{fig:app_zn_fail} shows the measured closed-loop response on the real hardware using the Ziegler-Nichols PI parameters ($K_{p,\mathrm{ZN}} = \SI{919.6}{\percent\per\celsius}$, $K_{i,\mathrm{ZN}} = \SI{1381}{\percent\per\celsius\per\second}$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{img/zn_fail.png}
+  \caption[Ziegler-Nichols closed-loop response]{Measured closed-loop step response using the Ziegler-Nichols PI parameters}
+  \label{fig:app_zn_fail}
+\end{figure}
