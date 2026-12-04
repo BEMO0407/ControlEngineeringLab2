@@ -24,7 +24,7 @@ The equipment is listed in Table~\ref{tab:equipment}.
 \section{System Identification}\label{sec:method}
 % Vorgehen, Modelle und Grundgleichungen. Zentrale Gleichungen mit Legende (M042),
 % nur referenzierte Gleichungen nummerieren (equation), sonst equation* (M040).
-The step response is recorded using the open loop system provided by the lecturer\cite{laboranleitung}, as shown in Figure~\ref{fig:open_loop_system}.
+The step response is recorded using the open loop system provided by the lecturer,\cite{laboranleitung} as shown in Figure~\ref{fig:open_loop_system}.
 
 \begin{figure}[H]
   \centering
@@ -51,7 +51,7 @@ Now that $K_{\mathrm{meas}}$ is known, the step response is recorded at an opera
 
 \section{Controller Design}
 \subsection{Ziegler-Nichols Step Response Method}
-Ziegler-Nichols Method~1 is first applied using the identified plant parameters~\cite{laboranleitung}:
+Ziegler-Nichols Method~1 is first applied using the identified plant parameters:\cite{laboranleitung}
 \begin{equation}
   K_{p,\mathrm{ZN}} = \frac{0.9\,\tau}{K\,T_t}, \qquad
   T_{n,\mathrm{ZN}} = 3.33\,T_t, \qquad
@@ -76,7 +76,7 @@ The digital PI controller is designed directly in discrete time via pole placeme
   $G_d(z)$ & discrete time plant transfer function & \unit{\celsius\per\percent} \\
   $a_1$, $b_0$ & discrete time plant pole and numerator coefficient & --, \unit{\celsius\per\percent} \\
 \end{legendtable}
-A desired closed loop settling time of $t_{s,\mathrm{des}} = \SI{20}{\second}$ is specified\cite{laboranleitung}, corresponding to a continuous time pole at $s_{\mathrm{pol}} = -4 / \SI{20}{\second} = \SI{-0.2}{\per\second}$ and discrete time pole $z_{\mathrm{pol}} = e^{s_{\mathrm{pol}} T_s}$.
+A desired closed loop settling time of $t_{s,\mathrm{des}} = \SI{20}{\second}$ is specified,\cite{laboranleitung} corresponding to a continuous time pole at $s_{\mathrm{pol}} = -4 / \SI{20}{\second} = \SI{-0.2}{\per\second}$ and discrete time pole $z_{\mathrm{pol}} = e^{s_{\mathrm{pol}} T_s}$.
 
 Writing the discrete time PI controller (backward Euler) as
 \begin{equation*}
@@ -124,12 +124,12 @@ To follow a defined temperature profile without excessive overshoot, a two degre
   \label{fig:trajectory}
 \end{figure}
 
-The feedforward control action $u_V(t)$ is computed from the inverse $\mathrm{PT_1}$ plant model $K_v(s) = G^{-1}(s) = \frac{\tau s + 1}{K}$\cite{laboranleitung}:
+The feedforward control action $u_{\mathrm{ff}}(t)$ is computed from the inverse $\mathrm{PT_1}$ plant model $K_v(s) = G^{-1}(s) = \frac{\tau s + 1}{K}$:\cite{laboranleitung}
 \begin{equation*}
-  u_V(t) = \frac{y_{\mathrm{ref}}(t) + \tau \dot{y}_{\mathrm{ref}}(t)}{K}
+  u_{\mathrm{ff}}(t) = \frac{y_{\mathrm{ref}}(t) + \tau \dot{y}_{\mathrm{ref}}(t)}{K}
 \end{equation*}
 \begin{legendtable}{l l l}
-  $u_V(t)$ & feedforward control signal & \unit{\percent} \\
+  $u_{\mathrm{ff}}(t)$ & feedforward control signal & \unit{\percent} \\
   $y_{\mathrm{ref}}(t)$ & relative reference temperature trajectory & \unit{\celsius} \\
 \end{legendtable}
 The resulting duty cycle is added to the feedback controller output and saturated to the valid actuator range of \SIrange{0}{100}{\percent}.
